@@ -34,6 +34,7 @@ const { ConfigStore } = require("./lib/config-store");
 const { DraftStore } = require("./lib/draft-store");
 const { HistoryStore } = require("./lib/history-store");
 const { APP_USER_MODEL_ID, ensureInstallShortcuts } = require("./lib/install-shortcuts");
+const { ensureLoginStart, LOGIN_ARG } = require("./lib/tray-startup");
 const { groundMemoryCandidates } = require("./lib/memory-grounding");
 const { MemoryStore } = require("./lib/memory-store");
 const {
@@ -205,10 +206,9 @@ function broadcastWritingContext() {
   mainWindow.webContents.send("side-chat:writing-context-updated", getWritingContext());
 }
 
-// 사이드 채팅은 글 강화기 창 안의 화면이다. 창을 보이게 하고 채팅 입력칸에 초점을 준다.
+// 지연된 초점 복구가 이미 트레이로 숨긴 창을 다시 띄우면 안 된다.
 function focusChatSurface() {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (!mainWindow.isVisible()) mainWindow.show();
+  if (!mainWindow || mainWindow.isDestroyed() || !isExpanded || !mainWindow.isVisible()) return;
   mainWindow.focus();
   mainWindow.webContents.focus();
   mainWindow.webContents.send("side-chat:focus-input");
@@ -348,14 +348,8 @@ function sideChatReplyResponse(messages, result) {
 }
 
 function createTrayIcon() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-    <rect width="32" height="32" rx="9" fill="#6D5DFB"/>
-    <path d="M9 9h14v3H9zm0 6h10v3H9zm0 6h7v3H9z" fill="white"/>
-    <path d="m22 18 1.2 2.8L26 22l-2.8 1.2L22 26l-1.2-2.8L18 22l2.8-1.2z" fill="#CFFAFE"/>
-  </svg>`;
-  return nativeImage
-    .createFromDataURL(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`)
-    .resize({ width: 16, height: 16 });
+  // Windows nativeImage에서 빈 이미지가 될 수 있는 SVG 대신 32px PNG를 사용한다.
+  return nativeImage.createFromDataURL("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAG8SURBVFhH1ZchTwMxFMdPIvkISCQSieQzsDaHg7A2W0IgkCBQYAhihjlCQoIDQ0Yyg0BgCAgEchKJImPttsL/ljvu3o0r23rHeMnP9LXv/fte07Sel2EbK50FwTqrkuv9ccF6xKGxfzThf8xL3r2SXBvXCK5uZEkt0pyRBbtlqk0XOofpQ983M4nkZa7WUxPzhOmT752j7EXsnFAu6aVAgOTqljqLQDDd8tAL6igSD6eSDhYJyl+lg3FqB13TuOyNDdbTmERAcGGkHCEIMolhPY35vwT8eQvyZvoFjNoCW8kpVgEIOophPo2RxfQLmKQFm2vpeBSrgHHZLmvTfLFXIzcB149986T6Zm8r+1BaBdhaMOzU18+6QXJw0cyuglUAkmQZ/OFclD3ceZy7156p1dNCnQpAqZGIJo/TeO6b3WpSiFXAqC04Ok5WAUmxe5o4EiC42qGDk4JWPLwPBEAQ9cfxJNPLdNAF541BO2x3gVfxzSwddMGv74HgWc50izpcYLsD8BUYPMtzaoMNnL/ocyK5PqUT8kRwfR8lh+EsBJ/HIZNdg+QVvz2XEBAaPqiCqTe6yAlMtRNl/7JPGoAVoPT28jAAAAAASUVORK5CYII=");
 }
 
 function getDisplayForBounds(bounds) {
@@ -455,6 +449,7 @@ function setPanelState(expanded, options = {}) {
     mainWindow.webContents.send("side-chat:discard-screen-context");
   }
   isExpanded = expanded;
+  if (!expanded) mainWindow.hide();
   const { side: _side, ...bounds } = getPanelBounds(expanded);
   mainWindow.setResizable(false);
   mainWindow.setBounds(bounds, options.animate === true);
@@ -463,7 +458,7 @@ function setPanelState(expanded, options = {}) {
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   applyAppearance();
   sendPanelState();
-  if (options.show !== false) {
+  if (expanded && options.show !== false) {
     if (options.focus === false) mainWindow.showInactive();
     else mainWindow.show();
   }
@@ -509,6 +504,7 @@ function createWindow() {
     }
   });
   mainWindow.setMenuBarVisibility(false);
+  if (process.platform === "win32") mainWindow.setAppDetails({ preventPinning: true });
   mainWindow.setAlwaysOnTop(true, "floating");
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   applyAppearance();
@@ -527,7 +523,9 @@ function createWindow() {
     callback(webContents === mainWindow.webContents && audioOnly);
   });
   mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
-  mainWindow.once("ready-to-show", () => setPanelState(false, { focus: false, remember: false }));
+  mainWindow.once("ready-to-show", () => {
+    if (!isExpanded) setPanelState(false, { focus: false, remember: false });
+  });
   mainWindow.on("close", (event) => {
     if (!isQuitting) {
       event.preventDefault();
@@ -1686,6 +1684,7 @@ function registerIpcHandlers() {
   ipcMain.handle("update:install", () => updateManager?.install() ?? false);
   ipcMain.handle("settings:get", () => ({
     ...configStore.getPublicSettings(),
+    appVersion: app.getVersion(),
     memoryCount: memoryStore.list().length,
     ...shortcutSettings()
   }));
@@ -1842,6 +1841,7 @@ async function initialize() {
   } else if (SMOKE_TEST) {
     mainWindow.once("ready-to-show", async () => {
       try {
+        if (mainWindow.isVisible() || createTrayIcon().isEmpty()) throw new Error("시작 시 트레이 대기 실패");
         setPanelState(true, { focus: false, remember: false });
         const captured = await captureCurrentScreen();
         const state = await mainWindow.webContents.executeJavaScript(
@@ -1857,15 +1857,9 @@ async function initialize() {
           return { start: start.bounds, end: moved.bounds };
         })()`);
         setPanelState(false, { focus: false, remember: false });
-        const collapsedDrag = await mainWindow.webContents.executeJavaScript(`(async () => {
-          const start = await window.writingEnhancer.beginPanelDrag();
-          const moved = await window.writingEnhancer.movePanel({
-            x: start.bounds.x - 16,
-            y: start.bounds.y + 10,
-            final: true
-          });
-          return { start: start.bounds, end: moved.bounds };
-        })()`);
+        if (mainWindow.isVisible()) throw new Error("접은 창이 트레이로 숨지 않았습니다.");
+        togglePanel();
+        if (!isExpanded || !mainWindow.isVisible()) throw new Error("트레이에서 다시 열 수 없습니다.");
         setPanelState(true, { focus: false, remember: false });
         const chatState = await mainWindow.webContents.executeJavaScript(
           "(() => { const surface = window.writingPanel.showSurface('chat'); return { surface, ready: Boolean(window.writingEnhancer && window.sideChatSurface), input: Boolean(document.querySelector('#chatInput')), visible: !document.querySelector('#chatSurface').classList.contains('is-hidden') }; })()"
@@ -1899,9 +1893,7 @@ async function initialize() {
         await mainWindow.webContents.executeJavaScript("window.writingPanel.showSurface('writing')");
         const dragSizeStable =
           expandedDrag.start.width === expandedDrag.end.width &&
-          expandedDrag.start.height === expandedDrag.end.height &&
-          collapsedDrag.start.width === collapsedDrag.end.width &&
-          collapsedDrag.start.height === collapsedDrag.end.height;
+          expandedDrag.start.height === expandedDrag.end.height;
         const captureReady =
           captured?.source === "screen" &&
           captured?.mimeType === "image/png" &&
@@ -1945,6 +1937,11 @@ async function initialize() {
     setTimeout(() => getSelectionHelper()?.start().catch(() => {}), 8_000);
     startUpdateChecks();
     createInstallShortcuts();
+    try {
+      ensureLoginStart({ app, platform: process.platform, execPath: process.execPath, temporaryDirectory: app.getPath("temp") });
+    } catch (error) {
+      console.warn("Windows 로그인 자동 실행을 등록하지 못했습니다:", error.message);
+    }
   }
 }
 
@@ -1969,7 +1966,9 @@ function createInstallShortcuts() {
 
 if (gotSingleInstanceLock) {
   app.whenReady().then(initialize);
-  app.on("second-instance", () => setPanelState(true));
+  app.on("second-instance", (_event, argv) => {
+    if (!argv.includes(LOGIN_ARG)) setPanelState(true);
+  });
   app.on("activate", () => {
     if (!mainWindow) createWindow();
     setPanelState(true);

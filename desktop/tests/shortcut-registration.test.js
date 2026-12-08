@@ -35,7 +35,7 @@ test("설정 단축키가 점유되면 기본 단축키로 대체하고 안내�
   assert.deepEqual(calls, ["CommandOrControl+Alt+G", DEFAULT_SHORTCUT]);
 });
 
-test("설정값과 기본값이 모두 실패해도 예외 없이 손잡이·트레이 안내 상태를 반환한다", () => {
+test("설정값과 기본값이 모두 실패해도 예외 없이 트레이 안내 상태를 반환한다", () => {
   const status = registerWithFallback({
     preferred: "CommandOrControl+Alt+G",
     register: () => {
@@ -45,5 +45,6 @@ test("설정값과 기본값이 모두 실패해도 예외 없이 손잡이·트
   assert.equal(status.registered, false);
   assert.equal(status.activeShortcut, "");
   assert.equal(status.errors.length, 2);
-  assert.match(status.warning, /화면 손잡이나 트레이 아이콘/u);
+  assert.match(status.warning, /트레이 아이콘/u);
+  assert.doesNotMatch(status.warning, /화면 손잡이/u);
 });

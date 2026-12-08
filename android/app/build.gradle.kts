@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.writingenhancer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.9.0"
+        versionCode = 20
+        versionName = "0.9.2"
 
         testInstrumentationRunner = "com.example.writingenhancer.NativeUiQa"
     }

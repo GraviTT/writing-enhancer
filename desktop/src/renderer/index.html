@@ -54,7 +54,7 @@
               </svg>
               <span class="icon-caption" aria-hidden="true">설정</span>
             </button>
-            <button id="collapseButton" class="icon-button labeled" type="button" aria-label="화면 가장자리로 접기" title="접기 · 화면 가장자리 손잡이로 줄여요">
+            <button id="collapseButton" class="icon-button labeled" type="button" aria-label="트레이로 숨기기" title="트레이로 숨기기">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
               <span class="icon-caption" aria-hidden="true">접기</span>
             </button>
@@ -426,7 +426,7 @@
 
         <aside id="settingsPopup" class="overlay-popup is-hidden" aria-label="설정">
           <div class="popup-header">
-            <div id="settingsPopupDragHandle" class="popup-title drag-surface" title="드래그해서 창 이동"><h2>설정</h2><p>평소엔 숨겨 두는 조절 항목이에요</p></div>
+            <div id="settingsPopupDragHandle" class="popup-title drag-surface" title="드래그해서 창 이동"><h2>설정</h2><p>현재 버전 <span id="installedAppVersion">확인 불가</span></p></div>
             <button id="settingsCloseButton" class="icon-button" type="button" aria-label="설정 닫기">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
@@ -493,7 +493,7 @@
               <p class="privacy-note">다른 프로그램에서 글을 드래그해 선택하고 이 단축키를 누르면 바로 강화해요. 결과는 원래 자리에 바꿔 넣을 수 있어요.</p>
               <label class="check-row" for="copyOfferInput">
                 <input id="copyOfferInput" type="checkbox" />
-                <span>창을 열 때 방금 복사한 글 강화 제안<small>오른쪽 클릭 메뉴로 복사한 뒤 손잡이를 눌러도 강화할 수 있어요</small></span>
+                <span>창을 열 때 방금 복사한 글 강화 제안<small>복사한 뒤 트레이 아이콘이나 단축키로 열면 강화할 수 있어요</small></span>
               </label>
               <label class="check-row" for="screenReadFallbackInput">
                 <input id="screenReadFallbackInput" type="checkbox" />

@@ -36,6 +36,8 @@ if (!process.versions.electron) {
   assert.equal(path.dirname(profile), os.tmpdir());
   assert.match(path.basename(profile), /^we-settings-qa-[a-zA-Z0-9]+$/u);
   app.setPath("userData", profile);
+  // 이 검수는 앱 폴더 대신 JS 파일을 실행하므로 배포 패키지와 같은 버전 메타데이터를 준다.
+  app.setVersion(require("../package.json").version);
   const requests = [];
   // 실제 API로 보내지 않고, 선택한 요청 주소와 모델만 확인한다. 키·본문은 기록하지 않는다.
   globalThis.fetch = async (url, options) => {
@@ -57,6 +59,7 @@ if (!process.versions.electron) {
         const open = async () => {
           await run('document.getElementById("settingsButton").click()');
           await waitFor('!document.getElementById("settingsPopup").classList.contains("is-hidden")');
+          assert.equal(await run('document.querySelector("#settingsPopup #installedAppVersion").innerText'), app.getVersion());
           assert.ok(await run('document.getElementById("settingsForm").contains(document.getElementById("aiModelSelect"))'));
         };
         const save = async () => {
@@ -99,7 +102,7 @@ if (!process.versions.electron) {
           await pause(500);
           const aiBox = await run('(() => {const r=document.querySelector("#settingsPopup").getBoundingClientRect();const m=document.querySelector("#aiModelSelect").getBoundingClientRect();return {x:Math.ceil(r.x), y:Math.ceil(r.y),width:Math.floor(r.width),height:Math.ceil(m.bottom-r.top+30)};})()');
           const png = (await win.webContents.capturePage(aiBox)).toPNG();
-          const screenshot = path.join(desktop, "qa", "v090-model-settings.png");
+          const screenshot = path.join(desktop, "qa", "settings-version.png");
           fs.mkdirSync(path.dirname(screenshot), { recursive: true });
           fs.writeFileSync(screenshot, png);
           await select("openai");

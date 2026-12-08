@@ -37,7 +37,7 @@ function registerWithFallback({
     registered: false,
     activeShortcut: "",
     warning:
-      "전역 단축키를 등록하지 못했어요. 화면 손잡이나 트레이 아이콘으로 열 수 있어요.",
+      "전역 단축키를 등록하지 못했어요. 트레이 아이콘으로 열 수 있어요.",
     errors
   };
 }

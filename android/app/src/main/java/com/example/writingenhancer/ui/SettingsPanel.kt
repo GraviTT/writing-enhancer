@@ -26,6 +26,8 @@ import com.example.writingenhancer.memory.MemoryStore
 import com.example.writingenhancer.preferences.AppPreferences
 import com.example.writingenhancer.security.SecureStore
 import com.example.writingenhancer.ui.Ui.dp
+import com.example.writingenhancer.update.AppUpdater
+import com.example.writingenhancer.R
 
 @Suppress("DEPRECATION")
 object SettingsPanel {
@@ -242,7 +244,12 @@ object SettingsPanel {
             setPadding(context.dp(18), context.dp(10), context.dp(8), context.dp(6))
         }
         header.addView(
-            Ui.label(context, "설정", 18f, foreground, true),
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(Ui.label(context, "설정", 18f, foreground, true))
+                val version = AppUpdater.currentVersion(context).ifBlank { context.getString(R.string.version_unavailable) }
+                addView(Ui.label(context, context.getString(R.string.installed_version, version), 13f, muted))
+            },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
         header.addView(Ui.iconButton(context, UiIcon.CLOSE, "설정 닫기") { onClose() },

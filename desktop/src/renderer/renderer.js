@@ -64,6 +64,7 @@ const elements = Object.fromEntries(
     "historyEmpty",
     "settingsPopup",
     "settingsPopupDragHandle",
+    "installedAppVersion",
     "settingsCloseButton",
     "settingsForm",
     "providerOpenAI",
@@ -817,6 +818,7 @@ function renderModelChoices() {
 
 async function openSettings() {
   const settings = await api.getSettings();
+  elements.installedAppVersion.textContent = settings.appVersion || "확인 불가";
   state.settings = settings;
   state.modelChoices = { ...settings.aiModels };
   elements.providerOpenAI.checked = settings.aiProvider === "openai";
@@ -1558,16 +1560,7 @@ function setQaState(name) {
     elements.historyPopup.classList.remove("is-hidden");
   } else if (name === "settings") {
     setView("input");
-    elements.windowMode.value = "docked";
-    elements.opacityInput.value = "98";
-    elements.fontScaleInput.value = "100";
-    elements.windowWidthInput.value = "440";
-    elements.windowHeightInput.value = "740";
-    elements.shortcutInput.value = "CommandOrControl+Shift+Space";
-    elements.memoryCount.textContent = "3개 저장됨 · 기존 기억은 유지";
-    elements.memoryAdditionsDisabled.checked = false;
-    settingsRangeLabels();
-    elements.settingsPopup.classList.remove("is-hidden");
+    return openSettings();
   } else if (name === "memory") {
     setView("input");
     elements.memoryList.replaceChildren();
